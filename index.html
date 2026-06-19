@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Профи — прототип системы</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #eef1ee; }
+  #root { height: 100vh; }
+  .cp-login-bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background:
+    radial-gradient(900px 500px at 80% -10%, rgba(31,157,95,.12), transparent 60%), #eef1ee; }
+  select.cp-inp { -webkit-appearance: none; appearance: none; background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235a675f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script src="cp-data.js"></script>
+<script src="cp-flow-data.js"></script>
+<script src="cp-analytics-data.js"></script>
+<script type="text/babel" src="cp-ui.jsx"></script>
+<script type="text/babel" src="cp-app.jsx"></script>
+<script type="text/babel" src="screen-dashboard.jsx"></script>
+<script type="text/babel" src="screen-sections.jsx"></script>
+<script type="text/babel" src="screen-shifts.jsx"></script>
+<script type="text/babel" src="screen-requests.jsx"></script>
+<script type="text/babel" src="screen-import.jsx"></script>
+<script type="text/babel" src="analytics-chart.jsx"></script>
+<script type="text/babel" src="analytics-table.jsx"></script>
+<script type="text/babel" src="screen-analytics.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+
+(function () {
+  const { useState } = React;
+  const A = window.A,CP = window.CP,CPIcon = window.CPIcon,T = A.T;
+  A.inject();
+
+  const ROLE_META = {
+    shop_manager: { ic: 'gauge', email: 'manager@sps.ru' },
+    director: { ic: 'chart', email: 'director@sps.ru' },
+    master: { ic: 'clipboard', email: 'master@sps.ru' },
+    quality_controller: { ic: 'alert', email: 'otk@sps.ru' },
+    economist: { ic: 'box', email: 'economist@sps.ru' },
+    administrator: { ic: 'gear', email: 'admin@sps.ru' }
+  };
+  const initials = (label) => label.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+  const NAV = [
+  { id: 'dash', ic: 'gauge', l: 'Главная', perm: 'analytics.view' },
+  { id: 'sections', ic: 'table', l: 'Участки', perm: 'analytics.view' },
+  { id: 'shifts', ic: 'clipboard', l: 'Смены', perm: 'analytics.view' },
+  { id: 'requests', ic: 'box', l: 'Заявки', perm: 'analytics.view' },
+  { id: 'analytics', ic: 'chart', l: 'Аналитика', perm: 'analytics.view' },
+  { id: 'import', ic: 'layers', l: 'Импорт Excel', perm: 'import.run' }];
+
+  const TITLES = {
+    dash: ['Сводка за смену', CP.meta.dateLabel],
+    sections: ['Участки', CP.meta.shop],
+    shifts: ['Смены', CP.meta.dateLabel],
+    requests: ['Заявки', 'Инструмент · расходники · ремонт'],
+    analytics: ['Аналитика', 'План-факт · KPI · экспорт'],
+    import: ['Импорт Excel', 'Загрузка месячных книг выработки']
+  };
+  const SCOPED = { dash: true, sections: true };
+
+  // ── Login ──
+  function Login({ onPick }) {
+    return (
+      <div className="cp">
+        <div className="cp-login-bg">
+          <div style={{ width: 520, background: T.panel, borderRadius: 24, border: '1px solid ' + T.line, padding: 36, boxShadow: '0 30px 70px rgba(20,40,28,.12)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
+              <div className="cp-mark" style={{ width: 50, height: 50, borderRadius: 15 }}><img src="logo.png" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /></div>
+              <div>
+                <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.02em' }}>Профи</div>
+                <div style={{ fontSize: 13.5, color: T.ink3, fontWeight: 600 }}>{CP.meta.shop} · {CP.meta.org}</div>
+              </div>
+            </div>
+            <div style={{ fontSize: 15, color: T.ink2, fontWeight: 600, margin: '14px 2px 18px' }}>Выберите роль для входа — права и доступные действия подстроятся под неё (демо без пароля).</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              {CP.roles.map((r) =>
+              <button key={r.id} onClick={() => onPick(r.id)}
+              style={{ display: 'flex', alignItems: 'center', gap: 13, padding: '14px 16px', borderRadius: 15, border: '1.5px solid ' + T.line, background: T.panel, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', transition: '.13s' }}
+              onMouseEnter={(e) => {e.currentTarget.style.borderColor = T.accent;e.currentTarget.style.background = T.accentBg;}}
+              onMouseLeave={(e) => {e.currentTarget.style.borderColor = T.line;e.currentTarget.style.background = T.panel;}}>
+                  <span className="cp-av" style={{ background: T.accentBg, color: T.accentDk }}><CPIcon name={ROLE_META[r.id].ic} size={21} /></span>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontWeight: 800, fontSize: 15.5 }}>{r.label}</span>
+                    <span style={{ display: 'block', fontSize: 12.5, color: T.ink3, fontWeight: 600 }}>{ROLE_META[r.id].email}</span>
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>);
+
+  }
+
+  // ── Shell ──
+  function Shell({ role, setRole, screen, setScreen, scope, setScope, unit, setUnit, openReports, children }) {
+    const [roleMenu, setRoleMenu] = useState(false);
+    const roleObj = CP.roles.find((r) => r.id === role);
+    const nav = NAV.filter((n) => CP.can(role, n.perm));
+    const [title, sub] = TITLES[screen] || ['', ''];
+
+    const switchRole = (id) => {
+      setRole(id);setRoleMenu(false);
+      const allowed = NAV.find((n) => n.id === screen && CP.can(id, n.perm));
+      if (!allowed) setScreen('dash');
+      A.toast('Вход как «' + CP.roles.find((r) => r.id === id).label + '»', 'norm');
+    };
+
+    return (
+      <div className="cp" style={{ height: '100%', position: 'relative' }}>
+        <div className="cp-app">
+          <aside className="cp-side">
+            <div className="cp-brand">
+              <div className="cp-mark"><img src="logo.png" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /></div>
+              <div><div className="cp-bt">Профи</div><div className="cp-bs">Цех №10</div></div>
+            </div>
+            <nav className="cp-nav">
+              {nav.map((n) =>
+              <button key={n.id} className={'cp-navi' + (screen === n.id ? ' on' : '')} onClick={() => setScreen(n.id)}>
+                  <CPIcon name={n.ic} size={22} /><span>{n.l}</span>
+                  {n.id === 'shifts' && openReports > 0 && <span className="badge">{openReports}</span>}
+                </button>
+              )}
+            </nav>
+            <div className="cp-foot">
+              <div style={{ position: 'relative' }}>
+                {roleMenu &&
+                <div style={{ position: 'absolute', bottom: '100%', left: 0, right: 0, marginBottom: 8, background: T.panel, border: '1px solid ' + T.line, borderRadius: 16, boxShadow: '0 16px 40px rgba(0,0,0,.16)', padding: 6, zIndex: 20 }}>
+                    {CP.roles.map((r) =>
+                  <button key={r.id} onClick={() => switchRole(r.id)} className="cp-navi" style={{ fontSize: 14.5, padding: '11px 12px' }}>
+                        <CPIcon name={ROLE_META[r.id].ic} size={19} /><span>{r.label}</span>
+                        {r.id === role && <CPIcon name="check" size={16} style={{ marginLeft: 'auto', color: T.accent }} />}
+                      </button>
+                  )}
+                    <div style={{ height: 1, background: T.lineSoft, margin: '6px 4px' }} />
+                    <button onClick={() => setRole(null)} className="cp-navi" style={{ fontSize: 14.5, padding: '11px 12px', color: T.crit }}>
+                      <CPIcon name="logout" size={19} /><span>Выйти</span>
+                    </button>
+                  </div>
+                }
+                <div className="cp-rolecard" onClick={() => setRoleMenu((o) => !o)}>
+                  <div className="cp-av">{initials(roleObj.label)}</div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 800, fontSize: 14.5 }}>{roleObj.label}</div>
+                    <div style={{ fontSize: 12.5, color: T.ink3, fontWeight: 600 }}>сменить роль</div>
+                  </div>
+                  <CPIcon name="chevron" size={18} style={{ color: T.ink3, transform: 'rotate(-90deg)' }} />
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <div className="cp-main">
+            <header className="cp-top">
+              <div>
+                <div className="cp-ttl">{title}</div>
+                <div className="cp-subt">{sub}</div>
+              </div>
+              <div className="cp-sp" />
+              {SCOPED[screen] && <A.Seg acc options={[{ v: 'DAY', icon: 'sun', label: 'День' }, { v: 'NIGHT', icon: 'moon', label: 'Ночь' }, { v: 'ALL', icon: 'layers', label: 'Всё' }]} value={scope} onChange={setScope} />}
+              {SCOPED[screen] && <A.Seg options={[{ v: 't', label: 'тонны' }, { v: 'kg', label: 'кг' }]} value={unit} onChange={setUnit} />}
+              <button className="cp-ico" onClick={() => A.toast('Уведомления (демо)', 'norm')}><CPIcon name="bell" size={22} /><span className="cp-ndot" /></button>
+            </header>
+            <div className="cp-body">{children}</div>
+          </div>
+        </div>
+        <A.ToastHost />
+      </div>);
+
+  }
+
+  // ── App ──
+  function App() {
+    const [role, setRole] = useState(null);
+    const [screen, setScreen] = useState('dash');
+    const [param, setParam] = useState(null);
+    const [scope, setScope] = useState('ALL');
+    const [unit, setUnit] = useState('t');
+    const [reports, setReports] = useState(() => CP.shiftReports.map((r) => ({ ...r, revisions: r.revisions.map((x) => ({ ...x })), downtimes: r.downtimes.map((x) => ({ ...x })), quality: r.quality.map((x) => ({ ...x })) })));
+    const [requests, setRequests] = useState(() => CP.requests.map((r, i) => ({ id: 'R' + i, ...r })));
+
+    if (!role) return <Login onPick={(id) => {setRole(id);setScreen('dash');}} />;
+
+    const go = (s, p) => {setScreen(s);setParam(p || null);};
+    const clearParam = () => setParam(null);
+    const openReports = reports.filter((r) => r.status !== 'APPROVED' && r.status !== 'CANCELLED').length;
+
+    let content;
+    if (screen === 'dash') content = <window.ScreenDashboard role={role} scope={scope} unit={unit} reports={reports} go={go} />;else
+    if (screen === 'sections') content = <window.ScreenSections scope={scope} unit={unit} go={go} param={param} clearParam={clearParam} />;else
+    if (screen === 'shifts') content = <window.ScreenShifts role={role} unit={unit} reports={reports} setReports={setReports} param={param} clearParam={clearParam} />;else
+    if (screen === 'requests') content = <window.ScreenRequests role={role} requests={requests} setRequests={setRequests} />;else
+    if (screen === 'import') content = <window.ScreenImport role={role} />;else
+    if (screen === 'analytics') content = <window.ScreenAnalytics unit={unit} role={role} go={go} />;
+
+    return (
+      <Shell role={role} setRole={setRole} screen={screen} setScreen={(s) => go(s)} scope={scope} setScope={setScope} unit={unit} setUnit={setUnit} openReports={openReports}>
+        {content}
+      </Shell>);
+
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+})();
+</script>
+</body>
+</html>
